@@ -46,13 +46,30 @@ def fmt(valor: float, decimales: int = 0) -> str:
 
 
 # ---------------------------------------------------------------- carga de datos
+def _cliente_s3():
+    """Cliente S3. En Streamlit Community Cloud usa los Secrets (sección [aws]); en local o con un
+    rol (EC2, SSO, perfil) usa la cadena de credenciales estándar de AWS. Nada va en el código."""
+    import boto3  # import perezoso: solo se necesita con S3
+
+    try:
+        cfg = st.secrets["aws"]
+    except Exception:  # sin archivo de secretos o sin sección [aws]
+        cfg = None
+    if cfg:
+        return boto3.client(
+            "s3",
+            aws_access_key_id=cfg["aws_access_key_id"],
+            aws_secret_access_key=cfg["aws_secret_access_key"],
+            region_name=cfg.get("region", "us-east-2"),
+        )
+    return boto3.client("s3")
+
+
 def _leer_bytes(ruta: str) -> bytes:
     """Lee bytes desde S3 (boto3, credenciales del rol/perfil configurado) o disco."""
     if ruta.startswith("s3://"):
-        import boto3  # import perezoso: solo se necesita con S3
-
         u = urlparse(ruta)
-        obj = boto3.client("s3").get_object(Bucket=u.netloc, Key=u.path.lstrip("/"))
+        obj = _cliente_s3().get_object(Bucket=u.netloc, Key=u.path.lstrip("/"))
         return obj["Body"].read()
     with open(ruta, "rb") as f:
         return f.read()

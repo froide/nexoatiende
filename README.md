@@ -22,7 +22,7 @@ Se abre en http://localhost:8501. Si no existe el modelo, la app funciona igual 
 Con datos de S3 (ambos pasos): `NEXO_RESULTADOS="s3://nexoatiende-salida-872849/salida/resultados.csv" python modelo.py` y lo mismo antes de `streamlit run app.py`.
 
 ## Origen de los datos
-- **Local (por defecto):** `resultados.csv` junto a `app.py`.
+- **Por defecto:** el objeto de S3 `s3://nexoatiende-salida-872849/salida/resultados.csv` (o lo que indique `NEXO_RESULTADOS`). Para un archivo local, escribe `resultados.csv` en el campo de la barra lateral.
 - **Otra ruta o S3:** escríbela en el campo de la barra lateral, o define la variable de entorno:
   ```bash
   NEXO_RESULTADOS="s3://nexoatiende-salida-872849/salida/resultados.csv" streamlit run app.py
@@ -30,6 +30,25 @@ Con datos de S3 (ambos pasos): `NEXO_RESULTADOS="s3://nexoatiende-salida-872849/
   S3 usa boto3 con el rol/perfil ya configurado (`aws configure`, `AWS_PROFILE`, SSO…). No hay credenciales en el código. `errores.json` se busca en la misma carpeta/prefijo (solo para el conteo; si no existe se muestra "n/d").
 
 > El `resultados.csv` incluido es un **dato de prueba sintético** de 60 filas que reproduce los totales esperados. Reemplázalo por el real o apunta a S3.
+
+## Despliegue en Streamlit Community Cloud (acceso a S3)
+La nube de Streamlit no tiene tu perfil de AWS, por eso aparece `Unable to locate credentials`. Hay que darle credenciales por **Secrets**, nunca en el repositorio:
+
+1. En IAM crea un usuario solo para esto (sin consola) con esta política de solo lectura, y genera una clave de acceso:
+   ```json
+   {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "s3:GetObject",
+     "Resource": "arn:aws:s3:::nexoatiende-salida-872849/salida/*"}]}
+   ```
+2. En share.streamlit.io: la app → Settings → Secrets, pega:
+   ```toml
+   [aws]
+   aws_access_key_id = "..."
+   aws_secret_access_key = "..."
+   region = "us-east-2"
+   ```
+3. Guarda y reinicia (Reboot) la app. Si rotas o eliminas la clave en AWS, actualiza el secreto.
+
+El código usa `[aws]` de Secrets si existe y, si no, la cadena estándar de credenciales de AWS (local, perfil, rol).
 
 ## Si no hay datos
 - Archivo inexistente: el panel muestra la ruta esperada. Verifica la ruta o el nombre del bucket/clave y tus permisos (`s3:GetObject`).
