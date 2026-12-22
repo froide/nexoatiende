@@ -19,7 +19,7 @@ import streamlit as st
 
 from modelo import RUTA_MODELO, registro_a_features
 
-RUTA_POR_DEFECTO = os.environ.get("NEXO_RESULTADOS", "resultados.csv")
+RUTA_POR_DEFECTO = os.environ.get("NEXO_RESULTADOS", "s3://nexoatiende-salida-872849/salida/resultados.csv")
 # Ejemplo S3: s3://nexoatiende-salida-872849/salida/resultados.csv
 
 COLUMNAS = [
